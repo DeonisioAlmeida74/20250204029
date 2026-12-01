@@ -1,0 +1,68 @@
+{% load static %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{% if profile %}{{ profile.full_name }} | Portfolio{% else %}Portfolio{% endif %}{% endblock %}</title>
+  <meta name="description" content="{% if profile %}{{ profile.title }} — {{ profile.full_name }}'s personal portfolio.{% else %}Personal portfolio{% endif %}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'vendor/bootstrap/bootstrap.min.css' %}">
+  <link rel="stylesheet" href="{% static 'vendor/bootstrap-icons/bootstrap-icons.min.css' %}">
+  <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+<body class="{% block bodyclass %}{% endblock %}">
+  <canvas id="stars" aria-hidden="true"></canvas>
+  <div class="space-glow" aria-hidden="true"></div>
+
+  {% block loader %}{% endblock %}
+
+  <nav class="pill-nav" id="main-nav" aria-label="Main navigation">
+    <a href="{% url 'portfolio:index' %}#home" data-target="home">Home</a>
+    <a href="{% url 'portfolio:index' %}#about" data-target="about">About</a>
+    <a href="{% url 'portfolio:index' %}#education" data-target="education">Education</a>
+    <a href="{% url 'portfolio:index' %}#skills" data-target="skills">Skills</a>
+    <a href="{% url 'portfolio:index' %}#projects" data-target="projects">Projects</a>
+    <a href="{% url 'portfolio:index' %}#experience" data-target="experience">Experience</a>
+    <a href="{% url 'portfolio:index' %}#contact" data-target="contact">Contact</a>
+  </nav>
+
+  <main>{% block content %}{% endblock %}</main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="row gy-4">
+        <div class="col-md-5">
+          <div class="footer-brand"><i class="bi bi-terminal"></i> {% if profile %}{{ profile.full_name }}{% else %}Portfolio{% endif %}</div>
+          <p class="muted small mt-2 mb-0">{% if profile %}{{ profile.title }}{% endif %}<br>Building with Python, Django and a lot of curiosity.</p>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="footer-head">Navigation</div>
+          <a href="{% url 'portfolio:index' %}#home">Home</a>
+          <a href="{% url 'portfolio:index' %}#about">About Me</a>
+          <a href="{% url 'portfolio:index' %}#education">Education</a>
+          <a href="{% url 'portfolio:index' %}#skills">Skills</a>
+          <a href="{% url 'portfolio:index' %}#projects">Projects</a>
+          <a href="{% url 'portfolio:index' %}#experience">Experience</a>
+          <a href="{% url 'portfolio:index' %}#contact">Contact</a>
+        </div>
+        <div class="col-6 col-md-4">
+          <div class="footer-head">Connect</div>
+          <div class="footer-social">
+            {% if profile %}{% for s in profile.socials %}
+            <a href="{{ s.url }}" target="_blank" rel="noopener" aria-label="{{ s.name }}"><i class="bi {{ s.icon }}"></i></a>
+            {% endfor %}{% if profile.email %}<a href="mailto:{{ profile.email }}" aria-label="Email"><i class="bi bi-envelope"></i></a>{% endif %}{% endif %}
+          </div>
+          <a class="mt-3 d-inline-block" href="{% url 'admin:index' %}"><i class="bi bi-shield-lock"></i> Admin</a>
+        </div>
+      </div>
+      <div class="footer-bottom">&copy; {% now "Y" %} {% if profile %}{{ profile.full_name }}{% endif %}. All rights reserved.</div>
+    </div>
+  </footer>
+
+  <script src="{% static 'vendor/bootstrap/bootstrap.bundle.min.js' %}"></script>
+  {% block extra_js %}{% endblock %}
+  <script src="{% static 'js/main.js' %}"></script>
+</body>
+</html>

@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+
+{% block title %}{{ project.title }} | {% if profile %}{{ profile.full_name }}{% else %}Portfolio{% endif %}{% endblock %}
+{% block bodyclass %}inner-page{% endblock %}
+
+{% block content %}
+<section class="section-pad project-detail">
+  <div class="container">
+    <div class="crumbs">
+      <a class="btn-ghost btn-sm-x" href="{% url 'portfolio:index' %}#projects"><i class="bi bi-arrow-left"></i> Back</a>
+      <span class="muted">Projects</span><i class="bi bi-chevron-right muted"></i><span>{{ project.title }}</span>
+    </div>
+
+    <div class="row g-5 align-items-center">
+      <div class="col-lg-6">
+        <h1 class="detail-title">{{ project.title }}</h1>
+        {% for p in project.detail_paragraphs %}<p class="about-text">{{ p }}</p>{% endfor %}
+
+        <h2 class="tech-head"><i class="bi bi-code-slash"></i> Technologies Used</h2>
+        <div class="tech-row big">{% for t in project.tech_items %}<span class="chip">{% if t.icon_url %}<img class="chip-icon" src="{{ t.icon_url }}" alt="" data-icon="{{ t.icon }}">{% endif %}{{ t.name }}</span>{% endfor %}</div>
+
+        <div class="d-flex flex-wrap gap-2 mt-4">
+          {% if project.link %}<a class="btn-glow" href="{{ project.link }}" target="_blank" rel="noopener">Open project <i class="bi bi-arrow-up-right"></i></a>{% endif %}
+          {% if project.repo_url %}<a class="btn-ghost" href="{{ project.repo_url }}" target="_blank" rel="noopener"><i class="bi bi-github"></i> Source code</a>{% endif %}
+        </div>
+      </div>
+      <div class="col-lg-6">
+        <div class="glass detail-shot">
+          {% if project.image %}<img src="{{ project.image.url }}" alt="{{ project.title }}">
+          {% else %}<div class="cover-fallback large"><i class="bi {{ project.icon }}"></i></div>{% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

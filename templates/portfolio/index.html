@@ -1,0 +1,357 @@
+{% extends "base.html" %}
+{% load static humanize %}
+
+{% block bodyclass %}is-loading{% endblock %}
+
+{% block loader %}
+<div id="loader" role="status" aria-live="polite">
+  <div class="loader-inner">
+    <div class="loader-count"><span id="loader-num">0</span><small>%</small></div>
+    <div class="loader-bar"><span id="loader-fill"></span></div>
+    <div class="loader-text">Loading assets...</div>
+  </div>
+</div>
+{% endblock %}
+
+{% block content %}
+{% if not profile %}
+<section class="section-pad text-center">
+  <div class="container">
+    <div class="glass p-5 mx-auto" style="max-width:560px">
+      <h1 class="h3 mb-3">Portfolio is almost ready</h1>
+      <p class="muted">No profile found yet. Run <code>python manage.py seed_portfolio</code> or log in to the
+        <a href="{% url 'admin:index' %}">admin</a> and add your Profile.</p>
+    </div>
+  </div>
+</section>
+{% else %}
+
+{# ================================================================ HOME #}
+<section id="home" class="hero">
+  <div class="container hero-container">
+    <div class="row align-items-center">
+      <div class="col-lg-6 hero-text order-2 order-lg-1">
+        <h1 class="hero-title"><span class="grad">Welcome to</span><br>My Portfolio</h1>
+        <p class="hero-role"><span id="typed"></span><span class="caret">|</span></p>
+        <h2 class="hero-name">{{ profile.full_name }}</h2>
+        <p class="hero-intro">{{ profile.intro }}</p>
+        <div class="d-flex flex-wrap gap-2 mt-4">
+          <a class="btn-glow" href="#projects">View Projects <i class="bi bi-arrow-right"></i></a>
+          <a class="btn-ghost" href="#contact">Contact Me <i class="bi bi-send"></i></a>
+        </div>
+        {% if profile.socials %}
+        <div class="find-me">
+          <span>FIND ME</span>
+          {% for s in profile.socials %}
+          <a href="{{ s.url }}" target="_blank" rel="noopener" aria-label="{{ s.name }}"><i class="bi {{ s.icon }}"></i></a>
+          {% endfor %}
+        </div>
+        {% endif %}
+      </div>
+
+      <div class="col-lg-6 order-1 order-lg-2 lanyard-col">
+        <div class="lanyard-anchor" id="lanyard-anchor">
+          <div class="lanyard" id="lanyard">
+            <div class="strap" aria-hidden="true"><span>{% for i in "1234" %}{{ profile.full_name|upper }} &bull; PORTFOLIO &bull; {% endfor %}</span></div>
+            <div class="clip" aria-hidden="true"></div>
+            <div class="idcard" id="idcard" title="Drag me!">
+              <div class="id-slot"></div>
+              <div class="id-head">{{ profile.title }}</div>
+              <div class="id-photo">
+                {% if profile.photo %}<img src="{{ profile.photo.url }}" alt="{{ profile.full_name }}" draggable="false">
+                {% else %}<i class="bi bi-person"></i>{% endif %}
+              </div>
+              <div class="id-name">{{ profile.full_name }}</div>
+              <div class="id-role">{{ profile.location|default:"Portfolio" }}</div>
+              <div class="id-foot"><span>PORTFOLIO</span><span>{% now "Y" %}</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <a href="#about" class="scroll-hint" aria-label="Scroll to About"><i class="bi bi-chevron-double-down"></i></a>
+</section>
+
+{# =============================================================== ABOUT #}
+<section id="about" class="section-pad">
+  <div class="container">
+    <h2 class="section-title reveal">About Me</h2>
+
+    <div class="row g-5 align-items-center">
+      <div class="col-lg-5 reveal">
+        <div class="about-hi">Hi, I'm<br><strong>{{ profile.full_name }}</strong></div>
+        <div class="about-photo">
+          {% if profile.about_photo %}<img src="{{ profile.about_photo.url }}" alt="{{ profile.full_name }}">
+          {% elif profile.photo %}<img src="{{ profile.photo.url }}" alt="{{ profile.full_name }}">{% endif %}
+        </div>
+      </div>
+      <div class="col-lg-7 reveal">
+        {% for p in profile.biography_paragraphs %}<p class="about-text">{{ p }}</p>{% endfor %}
+        {% if profile.self_description %}
+        <div class="glass self-card mt-4">
+          <div class="self-head"><i class="bi bi-person-lines-fill"></i> Description about myself</div>
+          <p>{{ profile.self_description }}</p>
+        </div>
+        {% endif %}
+
+        <div class="glass info-card mt-4">
+          <ul class="info-list">
+            {% if profile.location %}<li><i class="bi bi-geo-alt"></i><span>Lives in</span><strong>{{ profile.location }}</strong></li>{% endif %}
+            {% if profile.birth_date %}<li><i class="bi bi-calendar3"></i><span>Born</span><strong>{{ profile.birth_date|date:"F j, Y" }}</strong></li>{% endif %}
+            {% if profile.email %}<li><i class="bi bi-envelope"></i><span>Email</span><strong><a href="mailto:{{ profile.email }}">{{ profile.email }}</a></strong></li>{% endif %}
+            {% if profile.phone %}<li><i class="bi bi-telephone"></i><span>Phone</span><strong>{{ profile.phone }}</strong></li>{% endif %}
+            {% if profile.languages_list %}<li><i class="bi bi-translate"></i><span>Languages</span><strong>{{ profile.languages_list|join:" · " }}</strong></li>{% endif %}
+          </ul>
+        </div>
+
+        <div class="d-flex flex-wrap gap-2 mt-4">
+          <a class="btn-glow" href="#contact"><i class="bi bi-chat-dots"></i> Contact Me</a>
+          <a class="btn-ghost" href="#projects">View Projects <i class="bi bi-arrow-up-right"></i></a>
+          {% if profile.cv_file %}<a class="btn-ghost" href="{{ profile.cv_file.url }}" target="_blank" rel="noopener"><i class="bi bi-download"></i> Download CV</a>{% endif %}
+        </div>
+      </div>
+    </div>
+
+    {# ---------------- Stats #}
+    <div class="row g-3 mt-4">
+      {% for icon, label, sub, count in stats %}
+      <div class="col-md-4 reveal">
+        <div class="glass stat-card">
+          <div class="stat-top"><span class="stat-icon"><i class="bi {{ icon }}"></i></span><span class="stat-num" data-count="{{ count }}">{{ count }}</span></div>
+          <div class="stat-label">{{ label|upper }}</div>
+          <div class="stat-sub">{{ sub }}</div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+{# ============================================================ EDUCATION #}
+<section id="education" class="section-pad">
+  <div class="container">
+    <h2 class="section-title reveal">Education</h2>
+    {# ---------------- Education #}
+    {% if educations %}
+    <div class="row g-3">
+      {% for e in educations %}
+      <div class="col-md-6 reveal">
+        <div class="glass edu-card">
+          {% if e.logo %}<div class="edu-logo has-img"><img src="{{ e.logo.url }}" alt="{{ e.institution }} logo"></div>{% else %}<div class="edu-logo mono" aria-hidden="true">{{ e.initials }}</div>{% endif %}
+          <div>
+            <div class="edu-name">{{ e.institution }}</div>
+            <div class="edu-level">{{ e.level }}{% if e.field_of_study %} · {{ e.field_of_study }}{% endif %}</div>
+            {% if e.period %}<div class="edu-years">{{ e.period }}</div>{% endif %}
+            {% if e.description %}<div class="edu-desc">{{ e.description }}</div>{% endif %}
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </div>
+</section>
+
+{# ================================================================ SKILLS #}
+<section id="skills" class="section-pad">
+  <div class="container">
+    <h2 class="section-title reveal">Skills</h2>
+    {% for g in skill_groups %}
+    <h4 class="skill-group reveal">{{ g.label }}</h4>
+    <div class="row g-3 row-cols-3 row-cols-md-4 row-cols-lg-6 mb-4">
+      {% for s in g.skills %}
+      <div class="col reveal">
+        <div class="glass skill-tile">
+          <div class="skill-icon">
+            {% if s.is_bootstrap_icon %}<i class="bi {{ s.icon }} skill-bi"></i>
+            {% else %}
+            {% if s.icon_url %}<img src="{{ s.icon_url }}" alt="" loading="lazy" class="skill-img" data-icon="{{ s.icon }}">{% endif %}
+            <span class="skill-fallback"{% if s.icon_url %} hidden{% endif %}>{{ s.initials }}</span>
+            {% endif %}
+          </div>
+          <span class="skill-name">{{ s.name }}</span>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% empty %}
+    <p class="muted text-center">No skills yet.</p>
+    {% endfor %}
+
+    {# ---------------- Soft skills #}
+    {% if soft_skills %}
+    <h3 class="sub-title reveal">Soft Skills</h3>
+    <div class="soft-row reveal">
+      {% for s in soft_skills %}<span class="soft-chip"><i class="bi {{ s.icon|default:'bi-stars' }}"></i>{{ s.name }}</span>{% endfor %}
+    </div>
+    {% endif %}
+  </div>
+</section>
+
+{# ============================================================ PORTFOLIO #}
+<section id="projects" class="section-pad">
+  <div class="container">
+    <h2 class="section-title reveal">Projects</h2>
+
+    <ul class="nav tabs-pill reveal" id="projectTabs" role="tablist">
+      <li class="nav-item" role="presentation"><button class="nav-link active" data-bs-toggle="pill" data-bs-target="#tab-projects" type="button" role="tab"><i class="bi bi-code-slash"></i> Projects</button></li>
+      <li class="nav-item" role="presentation"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-certs" type="button" role="tab"><i class="bi bi-patch-check"></i> Certificates</button></li>
+    </ul>
+
+    <div class="tab-content">
+      {# ---- Projects #}
+      <div class="tab-pane fade show active" id="tab-projects" role="tabpanel">
+        <div class="row g-4">
+          {% for p in projects %}
+          <div class="col-md-6 col-lg-4">
+            <article class="glass project-card">
+              <div class="project-cover">
+                {% if p.image %}<img src="{{ p.image.url }}" alt="{{ p.title }}" loading="lazy">
+                {% else %}<div class="cover-fallback"><i class="bi {{ p.icon }}"></i></div>{% endif %}
+              </div>
+              <div class="project-body">
+                <h3>{{ p.title }}</h3>
+                <p>{{ p.description }}</p>
+                <div class="tech-row">{% for t in p.tech_list|slice:":4" %}<span class="chip">{{ t }}</span>{% endfor %}</div>
+                <div class="d-flex gap-2">
+                  <a class="btn-ghost btn-sm-x flex-fill" href="{% url 'portfolio:project_detail' p.slug %}">Details <i class="bi bi-arrow-right"></i></a>
+                  {% if p.link %}<a class="btn-glow btn-sm-x" href="{{ p.link }}" target="_blank" rel="noopener" aria-label="Open {{ p.title }}" title="Open project"><i class="bi bi-box-arrow-up-right"></i></a>{% endif %}
+                </div>
+              </div>
+            </article>
+          </div>
+          {% empty %}
+          <p class="muted text-center">No projects yet. Add one in the admin.</p>
+          {% endfor %}
+        </div>
+      </div>
+
+      {# ---- Certificates #}
+      <div class="tab-pane fade" id="tab-certs" role="tabpanel">
+        <div class="row g-4">
+          {% for c in certificates %}
+          <div class="col-6 col-md-4 col-lg-3">
+            <button type="button" class="cert-card" data-bs-toggle="modal" data-bs-target="#certModal"
+                    data-title="{{ c.title }}" data-issuer="{{ c.issuer }}" data-date="{{ c.issued_date|date:'F j, Y' }}"
+                    data-img="{{ c.image.url }}" data-link="{{ c.credential_url }}">
+              <img src="{{ c.image.url }}" alt="{{ c.title }}" loading="lazy">
+              <span class="cert-cap"><strong>{{ c.title }}</strong><small>{{ c.issuer }}</small></span>
+            </button>
+          </div>
+          {% empty %}
+          <p class="muted text-center">No certificates yet.</p>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+{# ============================================================ EXPERIENCE #}
+<section id="experience" class="section-pad">
+  <div class="container">
+    <h2 class="section-title reveal">Experience</h2>
+    {# ---------------- Experience #}
+    {% if experiences %}
+    <div class="row g-3">
+      {% for x in experiences %}
+      <div class="col-md-6 reveal">
+        <div class="glass edu-card">
+          <div class="edu-logo"><i class="bi bi-briefcase"></i></div>
+          <div>
+            <div class="edu-name">{{ x.position }}</div>
+            <div class="edu-level">{{ x.organization }}</div>
+            {% if x.period %}<div class="edu-years">{{ x.period }}</div>{% endif %}
+            {% with lines=x.description_lines %}{% if lines|length > 1 %}<ul class="exp-list">{% for l in lines %}<li>{{ l }}</li>{% endfor %}</ul>{% elif lines %}<div class="edu-desc">{{ lines.0 }}</div>{% endif %}{% endwith %}
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </div>
+</section>
+
+{# ============================================================== CONTACT #}
+<section id="contact" class="section-pad">
+  <div class="container">
+    <h2 class="section-title reveal">Contact</h2>
+    <div class="row g-4">
+      <div class="col-lg-6 reveal">
+        <form class="glass contact-form" id="contact-form" method="post" action="{% url 'portfolio:contact' %}" novalidate>
+          {% csrf_token %}
+          {% for m in messages %}{% if m.extra_tags != 'comment' %}<div class="alert alert-{% if m.tags == 'error' %}danger{% else %}success{% endif %}">{{ m }}</div>{% endif %}{% endfor %}
+          <div id="form-alert" class="alert d-none" role="alert"></div>
+          <div class="row g-3">
+            <div class="col-md-6"><label for="id_name">Name</label>{{ form.name }}</div>
+            <div class="col-md-6"><label for="id_email">Email</label>{{ form.email }}</div>
+            <div class="col-12"><label for="id_subject">Subject</label>{{ form.subject }}</div>
+            <div class="col-12"><label for="id_message">Message</label>{{ form.message }}</div>
+          </div>
+          <button class="btn-glow w-100 mt-4" type="submit"><i class="bi bi-send"></i> Send Message</button>
+        </form>
+
+        <div class="find-head mt-4">FIND ME</div>
+        <div class="find-list">
+          {% if profile.email %}<a class="glass find-item" href="mailto:{{ profile.email }}"><i class="bi bi-envelope"></i><span><strong>Email</strong><small>{{ profile.email }}</small></span><i class="bi bi-arrow-up-right go"></i></a>{% endif %}
+          {% if profile.phone %}<a class="glass find-item" href="tel:{{ profile.phone }}"><i class="bi bi-telephone"></i><span><strong>Phone</strong><small>{{ profile.phone }}</small></span><i class="bi bi-arrow-up-right go"></i></a>{% endif %}
+          {% if profile.location %}<div class="glass find-item"><i class="bi bi-geo-alt"></i><span><strong>Location</strong><small>{{ profile.location }}</small></span></div>{% endif %}
+          {% for s in profile.socials %}<a class="glass find-item" href="{{ s.url }}" target="_blank" rel="noopener"><i class="bi {{ s.icon }}"></i><span><strong>{{ s.name }}</strong><small>{{ s.url }}</small></span><i class="bi bi-arrow-up-right go"></i></a>{% endfor %}
+          {% if user.is_staff and not profile.socials %}<div class="glass find-item muted small"><i class="bi bi-info-circle"></i><span>Only you see this: add your social media links in <a href="{% url 'admin:index' %}">Admin → Profile</a>.</span></div>{% endif %}
+        </div>
+      </div>
+
+      {# ---- Visitor comments #}
+      <div class="col-lg-6 reveal" id="comments">
+        <div class="glass contact-form">
+          <h3 class="comment-title"><i class="bi bi-chat-square-text"></i> Comments <span class="comment-count" id="comment-count">{{ comment_total }}</span></h3>
+          <form id="comment-form" method="post" action="{% url 'portfolio:comment' %}" enctype="multipart/form-data" novalidate>
+            {% csrf_token %}
+            {% for m in messages %}{% if m.extra_tags == 'comment' %}<div class="alert alert-{% if m.tags|slice:'-5:' == 'error' %}danger{% else %}success{% endif %}">{{ m }}</div>{% endif %}{% endfor %}
+            <div id="comment-alert" class="alert d-none" role="alert"></div>
+            <div class="mb-3"><label for="comment_name">Name</label>{{ comment_form.name }}</div>
+            <div class="mb-3"><label for="comment_message">Comment</label>{{ comment_form.message }}</div>
+            <div class="mb-3"><label for="comment_photo">Profile photo (optional, max 3 MB)</label>{{ comment_form.photo }}</div>
+            <div class="hp" aria-hidden="true">{{ comment_form.website }}</div>
+            <button class="btn-glow w-100" type="submit"><i class="bi bi-send"></i> Send Comment</button>
+          </form>
+
+          <div class="comment-list" id="comment-list">
+            {% for c in comments %}
+            <div class="comment-item">
+              <div class="avatar">{% if c.photo %}<img src="{{ c.photo.url }}" alt="" loading="lazy">{% else %}{{ c.initials }}{% endif %}</div>
+              <div class="comment-main">
+                <div class="comment-head"><strong>{{ c.name }}</strong><small>{{ c.created_at|naturaltime }}</small></div>
+                <p>{{ c.message|linebreaksbr }}</p>
+              </div>
+            </div>
+            {% empty %}
+            <p class="muted small mb-0" id="comment-empty">Be the first to leave a comment.</p>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+{# Certificate viewer #}
+<div class="modal fade" id="certModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-content glass-modal">
+      <div class="modal-header border-0">
+        <div><h5 class="modal-title" id="certTitle"></h5><div class="muted small" id="certMeta"></div></div>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body pt-0">
+        <img id="certImg" class="img-fluid rounded" alt="">
+        <a id="certLink" class="btn-ghost mt-3 d-none" target="_blank" rel="noopener">Verify credential <i class="bi bi-arrow-up-right"></i></a>
+      </div>
+    </div>
+  </div>
+</div>
+
+{{ profile.roles_list|json_script:"typed-roles" }}
+{% endif %}
+{% endblock %}
